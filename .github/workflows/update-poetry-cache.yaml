@@ -9,15 +9,11 @@
 ################################################################################
 name: update-poetry-cache
 
-on:
-  push:
-    branches:
-      - devel
-  workflow_dispatch:
+on: push
 
 jobs:
   update-poetry-cache:
-    runs-on: ubuntu-24.04
+    runs-on: puzl-ubuntu-24.04
     strategy:
       matrix:
         python-version: ["3.10", "3.12"]
@@ -27,32 +23,35 @@ jobs:
           - python-version: "3.12"
             python-py-version: "py312"
     container:
-      image: ghcr.io/${{ github.repository }}-ci:${{ matrix.python-py-version }}-poetry-bullseye
+      image: ghcr.io/${{ github.repository }}-ci:${{ matrix.python-py-version 
+        }}-poetry-bullseye
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
-    - uses: actions/checkout@v4
-    - name: Poetry Venv Dir
-      run: |
-        echo "VENV_DIR=$(poetry config virtualenvs.path)" >> $GITHUB_ENV
+      - uses: actions/checkout@v4
+      - name: Poetry Venv Dir
+        run: |
+          echo "VENV_DIR=$(poetry config virtualenvs.path)" >> $GITHUB_ENV
 
-    - name: Restore the Cache
-      id: cache-deps
-      uses: actions/cache@v4
-      with:
-        path: ${{ env.VENV_DIR }}
+      - name: Restore the Cache
+        id: cache-deps
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.VENV_DIR }}
         # bump the suffix if you need to force-refresh the cache
-        key: py-trees-ci-cache-${{ matrix.python-version }}-${{ hashFiles('**/poetry.lock', '**/tox.ini') }}-1
+          key: py-trees-ci-cache-${{ matrix.python-version }}-${{ 
+            hashFiles('**/poetry.lock', '**/tox.ini') }}-1
 
     # Install all deps, sans the project (--no-root)
-    - name: Poetry - Install Dependencies
-      run: poetry install --no-interaction --no-root
-      if: steps.cache-deps.outputs.cache-hit != 'true'
+      - name: Poetry - Install Dependencies
+        run: poetry install --no-interaction --no-root
+        if: steps.cache-deps.outputs.cache-hit != 'true'
 
-    - name: Tox - Install Dependencies
-      run: poetry run tox --workdir ${{ env.VENV_DIR }} --notest -e ${{ matrix.python-py-version }},check,my${{ matrix.python-py-version }}
-      if: steps.cache-deps.outputs.cache-hit != 'true'
+      - name: Tox - Install Dependencies
+        run: poetry run tox --workdir ${{ env.VENV_DIR }} --notest -e ${{ 
+          matrix.python-py-version }},check,my${{ matrix.python-py-version }}
+        if: steps.cache-deps.outputs.cache-hit != 'true'
 
 
